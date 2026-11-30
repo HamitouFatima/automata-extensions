@@ -1,0 +1,16 @@
+﻿# Environnement Python
+env/
+.venv/
+
+# Fichiers Python générés
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Tests et couverture
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Fichiers temporaires
+*.log
