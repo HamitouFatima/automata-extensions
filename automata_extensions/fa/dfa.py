@@ -31,3 +31,41 @@ class ExtendedDFA(ExtendedFA, DFA):
             final_states=frozenset(self.final_states) & keep,
             allow_partial=True,
         )
+    def _build_completed(self, sink: Hashable) -> "ExtendedDFA":
+        """Add the ``sink`` state; every missing transition goes to it."""
+        transitions = {}
+        for state in self.states:
+            row = dict(self.transitions.get(state, {}))
+            for symbol in self.input_symbols:
+                row.setdefault(symbol, sink)
+            transitions[state] = row
+        transitions[sink] = {symbol: sink for symbol in self.input_symbols}
+        return type(self)(
+            states=frozenset(self.states) | {sink},
+            input_symbols=self.input_symbols,
+            transitions=transitions,
+            initial_state=self.initial_state,
+            final_states=frozenset(self.final_states),
+        )
+
+    def complement(self) -> "ExtendedDFA":
+        """DFA recognising the complement language.
+
+        Steps: (1) complete the DFA (forgetting this is the classic mistake),
+        (2) swap final and non-final states.
+
+        Note: this deliberately replaces ``DFA.complement`` of automata-lib
+        (which also minimises); here we keep the textbook algorithm.
+
+        Complexity
+        ----------
+        O(|Q| * |Sigma| + |E|).
+        """
+        completed = self.complete()
+        return type(self)(
+            states=completed.states,
+            input_symbols=completed.input_symbols,
+            transitions=completed.transitions,
+            initial_state=completed.initial_state,
+            final_states=frozenset(completed.states) - frozenset(completed.final_states),
+        )

@@ -177,8 +177,8 @@ def test_epsilon_cycle_does_not_make_language_infinite(nfa_eps_cycle):
 # --- Prédécesseurs et ancêtres ---
 
 def test_predecessors(dfa_messy):
-    assert dfa_messy.predecessors("q2") == frozenset({"q1", "q2", "q3"})
-    assert dfa_messy.predecessors("q0") == frozenset()
+    assert dfa_messy.direct_predecessors("q2") == frozenset({"q1", "q2", "q3"})
+    assert dfa_messy.direct_predecessors("q0") == frozenset()
 
 
 def test_ancestors(dfa_messy):

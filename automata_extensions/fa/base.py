@@ -21,3 +21,5 @@ class ExtendedFA(
     Only construction details (building a new automaton) are specialised
     in ``ExtendedDFA`` / ``ExtendedNFA`` / ``ExtendedGNFA``.
     """
+
+    
