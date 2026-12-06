@@ -1,0 +1,8 @@
+automata-lib[visual]==9.2.0
+matplotlib
+pytest
+coloraide
+pygraphviz
+
+"Puis installe les dépendances avec :"
+python -m pip install -r requirements.txt
