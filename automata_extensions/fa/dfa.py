@@ -31,6 +31,7 @@ class ExtendedDFA(ExtendedFA, DFA):
             final_states=frozenset(self.final_states) & keep,
             allow_partial=True,
         )
+
     def _build_completed(self, sink: Hashable) -> "ExtendedDFA":
         """Add the ``sink`` state; every missing transition goes to it."""
         transitions = {}
@@ -69,3 +70,7 @@ class ExtendedDFA(ExtendedFA, DFA):
             initial_state=completed.initial_state,
             final_states=frozenset(completed.states) - frozenset(completed.final_states),
         )
+
+    def _build_determinized(self) -> "ExtendedDFA":
+        """A DFA is already deterministic: returned as is (not completed)."""
+        return self

@@ -5,12 +5,18 @@ from automata.fa.fa import FA
 from .mixins.analyse import AnalyseMixin
 from .mixins.conversions import ConversionMixin
 from .mixins.grammaire import GrammaireMixin
+from .mixins.minimisation import MinimisationMixin
+from .mixins.operations import OperationsMixin
+from .mixins.relations import RelationsMixin
 from .mixins.visualisation import VisualisationMixin
 
 
 class ExtendedFA(
     AnalyseMixin,
     ConversionMixin,
+    RelationsMixin,
+    MinimisationMixin,
+    OperationsMixin,
     GrammaireMixin,
     VisualisationMixin,
     FA,
@@ -21,5 +27,3 @@ class ExtendedFA(
     Only construction details (building a new automaton) are specialised
     in ``ExtendedDFA`` / ``ExtendedNFA`` / ``ExtendedGNFA``.
     """
-
-    

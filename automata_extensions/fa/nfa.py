@@ -1,5 +1,6 @@
 """NFA étendu."""
 
+from collections import deque
 from typing import FrozenSet, Hashable
 
 from automata.fa.nfa import NFA
@@ -27,6 +28,7 @@ class ExtendedNFA(ExtendedFA, NFA):
             initial_state=self.initial_state,
             final_states=frozenset(self.final_states) & keep,
         )
+
     def _is_epsilon(self, symbol: object) -> bool:
         """In automata-lib the epsilon label of an NFA is the empty string."""
         return symbol == ""
@@ -50,4 +52,73 @@ class ExtendedNFA(ExtendedFA, NFA):
             transitions=transitions,
             initial_state=self.initial_state,
             final_states=frozenset(self.final_states),
+        )
+
+    def _build_determinized(self) -> "ExtendedDFA":
+        """Subset construction: one DFA state per accessible subset of states."""
+        from .dfa import ExtendedDFA  # imported here: avoids a circular import
+
+        closure = self._closure_function()
+        moves = {}
+        for source, target, symbol in self._edges():
+            if not self._is_epsilon(symbol):
+                moves.setdefault((source, symbol), set()).add(target)
+        symbols = sorted(self.input_symbols, key=repr)
+
+        start = closure([self.initial_state])
+        seen = {start}
+        pending = deque([start])
+        transitions = {}
+        while pending:
+            subset = pending.popleft()
+            row = {}
+            for symbol in symbols:
+                reached = set()
+                for state in subset:
+                    reached |= moves.get((state, symbol), set())
+                following = closure(reached)
+                row[symbol] = following
+                if following not in seen:
+                    seen.add(following)
+                    pending.append(following)
+            transitions[subset] = row
+        finals = frozenset(
+            subset for subset in seen if subset & frozenset(self.final_states)
+        )
+        return ExtendedDFA(
+            states=frozenset(seen),
+            input_symbols=self.input_symbols,
+            transitions=transitions,
+            initial_state=start,
+            final_states=finals,
+        )
+
+    def _build_without_epsilon(self) -> "ExtendedNFA":
+        """delta'(q, a) = delta(closure(q), a); final if closure(q) meets F."""
+        closure = self._closure_function()
+        moves = {}
+        for source, target, symbol in self._edges():
+            if not self._is_epsilon(symbol):
+                moves.setdefault((source, symbol), set()).add(target)
+        transitions = {}
+        for state in self.states:
+            row = {}
+            for symbol in self.input_symbols:
+                reached = set()
+                for other in closure([state]):
+                    reached |= moves.get((other, symbol), set())
+                if reached:
+                    row[symbol] = frozenset(reached)
+            transitions[state] = row
+        finals = frozenset(
+            state
+            for state in self.states
+            if closure([state]) & frozenset(self.final_states)
+        )
+        return type(self)(
+            states=self.states,
+            input_symbols=self.input_symbols,
+            transitions=transitions,
+            initial_state=self.initial_state,
+            final_states=finals,
         )
