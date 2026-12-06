@@ -1,0 +1,14 @@
+digraph automaton {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica"];
+  __start [shape=point, label=""];
+  n0 [label="q0", shape=circle];
+  n1 [label="q1", shape=circle];
+  n2 [label="q2", shape=doublecircle];
+  __start -> n0;
+  n0 -> n0 [label="a"];
+  n0 -> n1 [label="ε"];
+  n1 -> n1 [label="b"];
+  n1 -> n2 [label="b"];
+}

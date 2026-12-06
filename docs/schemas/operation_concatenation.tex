@@ -1,0 +1,20 @@
+\documentclass[tikz, border=5pt]{standalone}
+\usetikzlibrary{automata, arrows.meta}
+\begin{document}
+\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]
+  \node[state, initial] (s0) at (0, -0) {(0,p0)};
+  \node[state] (s1) at (3, -0) {(0,p1)};
+  \node[state] (s2) at (6, -0) {(0,p2)};
+  \node[state] (s3) at (9, -0) {(1,s0)};
+  \node[state, accepting] (s4) at (12, -0) {(1,s1)};
+  \path
+    (s0) edge  node {a} (s1)
+    (s1) edge  node {b} (s2)
+    (s2) edge  node {$\varepsilon$} (s3)
+    (s3) edge [loop above] node {b} (s3)
+    (s3) edge [bend left] node {a} (s4)
+    (s4) edge [bend left] node {b} (s3)
+    (s4) edge [loop above] node {a} (s4)
+  ;
+\end{tikzpicture}
+\end{document}

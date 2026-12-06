@@ -1,0 +1,16 @@
+\documentclass[tikz, border=5pt]{standalone}
+\usetikzlibrary{automata, arrows.meta}
+\begin{document}
+\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]
+  \node[state, initial] (s1) at (0, -0) {\{q0,q1\}};
+  \node[state, accepting] (s2) at (3, -0) {\{q1,q2\}};
+  \node[state] (s0) at (6, -0) {$\emptyset$};
+  \path
+    (s0) edge [loop above] node {a, b} (s0)
+    (s1) edge [loop above] node {a} (s1)
+    (s1) edge  node {b} (s2)
+    (s2) edge  node {a} (s0)
+    (s2) edge [loop above] node {b} (s2)
+  ;
+\end{tikzpicture}
+\end{document}

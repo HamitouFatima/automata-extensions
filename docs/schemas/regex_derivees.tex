@@ -1,0 +1,20 @@
+\documentclass[tikz, border=5pt]{standalone}
+\usetikzlibrary{automata, arrows.meta}
+\begin{document}
+\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]
+  \node[state, initial] (s0) at (0, -0) {(a|b)*abb};
+  \node[state] (s2) at (3, -0) {(a|b)*abb|bb};
+  \node[state] (s1) at (6, -0) {(a|b)*abb|b};
+  \node[state, accepting] (s3) at (9, -0) {(a|b)*abb|$\varepsilon$};
+  \path
+    (s0) edge [loop above] node {b} (s0)
+    (s0) edge  node {a} (s2)
+    (s1) edge [bend left] node {a} (s2)
+    (s1) edge  node {b} (s3)
+    (s2) edge [bend left] node {b} (s1)
+    (s2) edge [loop above] node {a} (s2)
+    (s3) edge  node {b} (s0)
+    (s3) edge  node {a} (s2)
+  ;
+\end{tikzpicture}
+\end{document}

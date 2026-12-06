@@ -1,0 +1,19 @@
+\documentclass[tikz, border=5pt]{standalone}
+\usetikzlibrary{automata, arrows.meta}
+\begin{document}
+\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]
+  \node[state, initial] (s0) at (0, -0) {\{(p0,s0)\}};
+  \node[state, accepting] (s1) at (3, 1.2) {\{(p1,s1)\}};
+  \node[state] (s2) at (3, -1.2) {\{(sink,s0)\}};
+  \node[state, accepting] (s3) at (6, -0) {\{(p2,s0),(sink,s1)\}};
+  \path
+    (s0) edge  node {a} (s1)
+    (s0) edge  node {b} (s2)
+    (s1) edge  node {a, b} (s3)
+    (s2) edge [loop above] node {b} (s2)
+    (s2) edge [bend left] node {a} (s3)
+    (s3) edge [bend left] node {b} (s2)
+    (s3) edge [loop above] node {a} (s3)
+  ;
+\end{tikzpicture}
+\end{document}

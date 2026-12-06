@@ -1,0 +1,34 @@
+\documentclass[tikz, border=5pt]{standalone}
+\usetikzlibrary{automata, arrows.meta}
+\begin{document}
+\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]
+  \node[state, initial] (s0) at (0, -0) {q0};
+  \node[state] (s4) at (3, -0) {q2};
+  \node[state] (s5) at (6, -0) {q3};
+  \node[state] (s6) at (9, -0) {q4};
+  \node[state] (s7) at (12, 1.2) {q5};
+  \node[state] (s8) at (12, -1.2) {q6};
+  \node[state, accepting] (s1) at (15, 2.4) {q1};
+  \node[state] (s2) at (15, -0) {q10};
+  \node[state] (s10) at (15, -2.4) {q8};
+  \node[state] (s3) at (18, 1.2) {q11};
+  \node[state] (s11) at (18, -1.2) {q9};
+  \node[state] (s9) at (21, -0) {q7};
+  \path
+    (s0) edge  node {$\varepsilon$} (s4)
+    (s2) edge  node {c} (s3)
+    (s3) edge  node {$\varepsilon$} (s9)
+    (s4) edge  node {a} (s5)
+    (s5) edge  node {$\varepsilon$} (s6)
+    (s6) edge  node {$\varepsilon$} (s7)
+    (s6) edge  node {$\varepsilon$} (s8)
+    (s7) edge  node {$\varepsilon$} (s1)
+    (s8) edge  node {$\varepsilon$} (s2)
+    (s8) edge  node {$\varepsilon$} (s10)
+    (s9) edge  node {$\varepsilon$} (s7)
+    (s9) edge  node {$\varepsilon$} (s8)
+    (s10) edge  node {b} (s11)
+    (s11) edge  node {$\varepsilon$} (s9)
+  ;
+\end{tikzpicture}
+\end{document}
