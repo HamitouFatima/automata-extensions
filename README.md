@@ -834,9 +834,181 @@ dfa.minimize().to_regex_by_elimination()
 - `tikz()` utilise un placement simple en colonnes, basé sur la distance BFS à l'état initial. Les grands automates peuvent nécessiter des ajustements manuels.
 - Les exports SVG, PDF et PNG exigent Graphviz.
 
----
+-------------------------------------------------------------------
+## 12.Classes de Myhill–Nerode, automate résiduel et algèbre des automates
 
-## 12. Vérification et tests
+Cette partie étend les fonctionnalités d'analyse des automates avec des outils issus de la théorie algébrique des langages. Elle permet notamment de calculer les classes de Myhill–Nerode d'un langage, de construire son automate résiduel, d'étudier les morphismes entre automates et de calculer son monoïde syntaxique.
+
+L'implémentation repose sur :
+- `automata_extensions/fa/mixins/algebra.py` : méthodes algébriques intégrées aux automates étendus ;
+- `automata_extensions/algebra/nerode.py` : classes de Myhill–Nerode et construction de l'automate résiduel ;
+- `automata_extensions/algebra/monoid.py` : calcul et manipulation du monoïde syntaxique ;
+- `tests/test_algebra.py` : tests de validation des fonctionnalités.
+
+### Fonctionnalités
+
+| Point du sujet | Méthode | Principe |
+|---|---|---|
+| 59 | `myhill_nerode_classes()` | Calcule les classes de Myhill–Nerode du langage en regroupant les mots qui possèdent le même quotient à gauche. Un représentant minimal est choisi pour chaque classe. |
+| 59 | `nerode_index()` | Renvoie le nombre de classes de Myhill–Nerode du langage. |
+| 60 | `residual_automaton()` | Construit l'automate déterministe minimal à partir des quotients à gauche du langage. |
+| 61 | `quotient_by(partition)` | Construit un automate quotient en fusionnant les états appartenant aux mêmes blocs et renvoie également la projection associée. |
+| 61 | `is_congruence(partition)` | Vérifie si une partition permet une fusion cohérente des états, en contrôlant les états finaux et les transitions. |
+| 61 | `is_morphism(h, autre, strong=False)` | Vérifie si une application entre les états de deux automates respecte les propriétés d'un morphisme. |
+| 61 | `find_morphism(autre, strong=True)` | Recherche le morphisme possible entre deux automates déterministes par un parcours simultané de leurs états accessibles. |
+| 62 | `syntactic_monoid()` | Calcule le monoïde syntaxique du langage à partir du monoïde de transition de son DFA minimal. |
+
+### Classes de Myhill–Nerode et quotients à gauche
+
+Il faut distinguer deux notions présentes dans le projet :
+
+- `nerode_classes()` regroupe les **états d'un automate** qui sont indistinguables.
+- `myhill_nerode_classes()` regroupe les **mots d'un langage** qui ont le même quotient à gauche.
+
+Deux mots \(u\) et \(v\) appartiennent à la même classe si et seulement si :
+
+\[
+u^{-1}L=v^{-1}L
+\]
+
+Autrement dit, aucun suffixe ne permet de distinguer leur appartenance au langage.
+
+Le théorème de Myhill–Nerode établit que le langage est régulier si et seulement si le nombre de ces classes est fini. Ce nombre correspond alors au nombre d'états du DFA minimal.
+
+Les mots sont explorés par longueur croissante. Chaque classe possède ainsi un représentant de longueur minimale, puis choisi selon l'ordre alphabétique.
+
+### Construction de l'automate résiduel
+
+La méthode `residual_automaton()` construit un automate dont les états représentent les quotients à gauche du langage.
+
+Pour un mot \(u\), l'état correspondant représente :
+
+\[
+u^{-1}L=\{v\mid uv\in L\}
+\]
+
+Les règles de construction sont les suivantes :
+
+- les états sont les quotients à gauche distincts ;
+- l'état initial correspond au quotient \(\varepsilon^{-1}L=L\) ;
+- un état est final si son quotient contient le mot vide \(\varepsilon\) ;
+- une transition par une lettre \(a\) conduit du quotient \(u^{-1}L\) au quotient \((ua)^{-1}L\).
+
+L'automate obtenu est le DFA minimal du langage. Cette construction constitue une autre méthode de minimisation, en complément de la minimisation par partition de Moore et de l'algorithme de Brzozowski.
+
+### Morphismes et automates quotients
+
+Un morphisme d'automates est une application entre leurs ensembles d'états qui respecte leur structure : état initial, transitions et états finaux.
+
+La méthode `is_morphism()` vérifie ces propriétés. Avec `strong=True`, elle vérifie également la conservation des états non finaux.
+
+La méthode `find_morphism()` recherche une application compatible entre deux automates déterministes en parcourant simultanément leurs états accessibles.
+
+La méthode `is_congruence()` vérifie si une partition permet de fusionner des états sans incohérence :
+- les états d'un même bloc doivent avoir le même statut de finalité ;
+- pour chaque lettre, leurs transitions doivent conduire à des états appartenant à un même bloc.
+
+La méthode `quotient_by()` construit ensuite l'automate quotient. Chaque bloc devient un état du nouvel automate, et la méthode renvoie également la projection qui associe chaque état initial à son bloc.
+
+Lorsque la partition correspond aux classes de Nerode des états accessibles, le quotient obtenu est le DFA minimal.
+
+### Monoïde syntaxique
+
+Le monoïde syntaxique caractérise les mots selon leur comportement dans tous les contextes possibles.
+
+Deux mots \(u\) et \(v\) sont équivalents si :
+
+\[
+\forall x,y\in\Sigma^*,\quad
+xuy\in L\Longleftrightarrow xvy\in L
+\]
+
+Le produit des classes correspond à la concaténation des mots.
+
+L'implémentation calcule ce monoïde à partir du DFA minimal du langage : chaque mot induit une transformation de ses états. Les transformations sont composées en ajoutant successivement les lettres jusqu'à stabilisation.
+
+Cette construction permet notamment d'étudier :
+- les éléments du monoïde ;
+- son élément neutre ;
+- sa loi de composition ;
+- la classe syntaxique d'un mot ;
+- la reconnaissance du langage ;
+- son apériodicité.
+
+Un monoïde est apériodique si, pour tout élément \(x\), il existe un entier \(n\) tel que :
+
+\[
+x^n=x^{n+1}
+\]
+
+D'après le théorème de Schützenberger, un langage régulier est sans étoile de Kleene si et seulement si son monoïde syntaxique est apériodique.
+
+Par exemple, le langage \((aa)^*\) possède un monoïde syntaxique non apériodique, isomorphe au groupe cyclique \(\mathbb{Z}/2\mathbb{Z}\).
+
+### Exemples d'utilisation
+
+**Calcul des classes de Myhill–Nerode et construction de l'automate résiduel :**
+
+```python
+for classe in automate.myhill_nerode_classes():
+    print(classe.label, classe.is_final)
+
+residuel = automate.residual_automaton()
+```
+
+**Construction d'un automate quotient :**
+
+```python
+blocs = accessible.nerode_classes()
+
+quotient, projection = accessible.quotient_by(blocs)
+
+accessible.is_morphism(
+    projection,
+    quotient,
+    strong=True
+)
+```
+
+**Calcul du monoïde syntaxique :**
+
+```python
+monoide = automate.syntactic_monoid()
+
+monoide.class_of("aabaa")
+monoide.multiply("b", "b")
+monoide.is_aperiodic()
+```
+
+### Vérification et tests
+
+Les fonctionnalités sont vérifiées dans `tests/test_algebra.py`, qui contient 117 tests.
+
+Les tests portent notamment sur :
+
+- l'égalité entre le nombre de classes de Myhill–Nerode et le nombre d'états du DFA minimal ;
+- la construction et le comportement de l'automate résiduel ;
+- la cohérence des morphismes et des automates quotients ;
+- les propriétés algébriques du monoïde syntaxique : associativité, élément neutre et reconnaissance du langage ;
+- la vérification de l'équivalence syntaxique à partir de la définition, en étudiant des mots et des contextes de longueur bornée ;
+- l'apériodicité des monoïdes.
+
+Des tests supplémentaires vérifient que les algorithmes détectent plusieurs erreurs volontairement introduites dans leur implémentation.
+
+### Décisions de conception et limites
+
+- Les quotients à gauche sont comparés par égalité de langage (`language_equals`), et non par comparaison structurelle des automates.
+- Le représentant d'une classe est le mot le plus court, puis le premier selon l'ordre alphabétique. Le symbole `ε` représente le mot vide.
+- `is_morphism()` vérifie l'application sur les états accessibles ; les états inaccessibles sont ignorés.
+- `quotient_by()` renvoie un DFA lorsque le quotient reste déterministe, et un NFA dans le cas contraire.
+- Le monoïde syntaxique est calculé sur le DFA minimal afin que deux automates reconnaissant le même langage conduisent au même monoïde.
+
+**Limites :**
+- Les mots sont représentés par des chaînes de symboles d'un seul caractère.
+- Le monoïde peut contenir jusqu'à \(n^n\) transformations pour un automate à \(n\) états. Son calcul est donc destiné aux automates de petite taille.
+- La construction proposée est celle de l'automate des quotients, qui est le DFA minimal ; elle ne construit pas l'automate résiduel non déterministe canonique (RFSA).
+- `find_morphism()` est limité aux automates déterministes.
+## 13. Vérification et tests
 
 Les tests unitaires sont regroupés dans le dossier `tests/`.
 
@@ -869,7 +1041,7 @@ python -m pytest -v
 
 ---
 
-## 13. Licence et crédits
+## 14. Licence et crédits
 
 Ce projet utilise la bibliothèque [`automata-lib`](https://github.com/caleb531/automata), développée initialement par Caleb Evans.
 

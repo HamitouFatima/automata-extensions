@@ -3,6 +3,7 @@
 from automata.fa.fa import FA
 
 from .mixins.analyse import AnalyseMixin
+from .mixins.algebra import AlgebraMixin
 from .mixins.conversions import ConversionMixin
 from .mixins.grammaire import GrammaireMixin
 from .mixins.minimisation import MinimisationMixin
@@ -13,6 +14,7 @@ from .mixins.visualisation import VisualisationMixin
 
 class ExtendedFA(
     AnalyseMixin,
+    AlgebraMixin,
     ConversionMixin,
     RelationsMixin,
     MinimisationMixin,

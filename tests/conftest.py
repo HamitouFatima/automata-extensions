@@ -262,3 +262,33 @@ def dfa_not_prefix_closed():
         final_states={"s0", "s2", "s3"},
         allow_partial=True,
     )
+@pytest.fixture
+def dfa_one_b():
+    """Mots de {a, b} contenant exactement un b (a* b a*)."""
+    return ExtendedDFA(
+        states={"s0", "s1", "dead"},
+        input_symbols={"a", "b"},
+        transitions={
+            "s0": {"a": "s0", "b": "s1"},
+            "s1": {"a": "s1", "b": "dead"},
+            "dead": {"a": "dead", "b": "dead"},
+        },
+        initial_state="s0",
+        final_states={"s1"},
+    )
+
+
+@pytest.fixture
+def dfa_mod3():
+    """Mots contenant un nombre de a multiple de 3."""
+    return ExtendedDFA(
+        states={"r0", "r1", "r2"},
+        input_symbols={"a"},
+        transitions={
+            "r0": {"a": "r1"},
+            "r1": {"a": "r2"},
+            "r2": {"a": "r0"},
+        },
+        initial_state="r0",
+        final_states={"r0"},
+    )
