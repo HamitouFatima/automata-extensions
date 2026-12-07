@@ -1,4 +1,4 @@
-"""Tests du lot 9 (partie 1) : grammaires, arbres de dérivation, dérivations gauche/droite."""
+"""Tests  : grammaires, arbres de dérivation, dérivations gauche/droite."""
 
 import dataclasses
 import itertools

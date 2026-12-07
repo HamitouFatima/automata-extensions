@@ -1,4 +1,4 @@
-"""Tests du lot 4 : produit, inclusion, égalité, isomorphisme, langage universel."""
+"""Tests : produit, inclusion, égalité, isomorphisme, langage universel."""
 
 import pytest
 from automata.fa.dfa import DFA

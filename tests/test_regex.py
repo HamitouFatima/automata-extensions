@@ -1,4 +1,4 @@
-"""Tests du lot 8 (partie 1) : arbre syntaxique, analyseur, dérivées, Thompson, DFA des dérivées."""
+"""Tests  : arbre syntaxique, analyseur, dérivées, Thompson, DFA des dérivées."""
 
 import dataclasses
 import itertools

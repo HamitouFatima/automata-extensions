@@ -1,4 +1,4 @@
-"""Tests du lot 6 (partie 1) : élimination des états -> expression régulière."""
+"""Tests  : élimination des états -> expression régulière."""
 
 import itertools
 import re

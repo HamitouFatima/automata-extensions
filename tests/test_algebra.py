@@ -1,4 +1,4 @@
-"""Tests du lot 10 : classes de Myhill-Nerode, automate résiduel, morphismes, monoïde syntaxique."""
+"""Tests de : classes de Myhill-Nerode, automate résiduel, morphismes, monoïde syntaxique."""
 
 import dataclasses
 import itertools
@@ -45,7 +45,7 @@ def test_trivial_languages_have_one_class(dfa_all, dfa_empty_language):
 
 @pytest.mark.parametrize("name", AUTOMATA)
 def test_number_of_classes_is_the_size_of_the_minimal_dfa(name, request):
-    """Deux calculs indépendants : quotients du langage (lot 10) et partition des états (lot 5)."""
+    """Deux calculs indépendants : quotients du langage et partition des états ."""
     automaton = request.getfixturevalue(name)
     assert automaton.nerode_index() == len(automaton.minimize().states)
 

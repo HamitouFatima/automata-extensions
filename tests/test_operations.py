@@ -1,4 +1,4 @@
-"""Tests du lot 7 : union, intersection, différence, concaténation, étoile, quotients.
+"""Tests  : union, intersection, différence, concaténation, étoile, quotients.
 
 Chaque opération est vérifiée sur TOUS les mots courts, avec pour oracle
 l'acceptation des automates d'origine.

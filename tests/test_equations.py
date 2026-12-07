@@ -1,4 +1,4 @@
-"""Tests du lot 8 (partie 2) : lemme d'Arden, systèmes d'équations, DFA -> regex."""
+"""Tests   : lemme d'Arden, systèmes d'équations, DFA -> regex."""
 
 import itertools
 import re
@@ -95,7 +95,7 @@ def test_regex_by_equations_recognises_the_same_language(name, request):
 
 @pytest.mark.parametrize("name", AUTOMATA)
 def test_elimination_and_equations_agree(name, request):
-    """Deux méthodes très différentes (lot 6 et lot 8) donnent des regex équivalentes."""
+    """Deux méthodes très différentes donnent des regex équivalentes."""
     automaton = request.getfixturevalue(name)
     by_elimination = parse(automaton.to_regex_by_elimination())
     by_equations = parse(automaton.to_regex_by_equations())

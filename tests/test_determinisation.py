@@ -1,4 +1,4 @@
-"""Tests du lot 3 : déterminisme, ε-fermeture, déterminisation, suppression des ε, miroir."""
+"""Tests du : déterminisme, ε-fermeture, déterminisation, suppression des ε, miroir."""
 
 import pytest
 

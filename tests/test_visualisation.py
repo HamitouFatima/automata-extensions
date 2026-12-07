@@ -1,4 +1,4 @@
-"""Tests du lot 6 (partie 2) : exports DOT, SVG, PDF, PNG et TikZ."""
+"""Tests  : exports DOT, SVG, PDF, PNG et TikZ."""
 
 import shutil
 

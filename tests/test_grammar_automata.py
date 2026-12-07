@@ -1,4 +1,4 @@
-"""Tests du lot 9 (partie 2) : conversions automate <-> grammaire régulière (point 55)."""
+"""Tests : conversions automate <-> grammaire régulière (point 55)."""
 
 import itertools
 

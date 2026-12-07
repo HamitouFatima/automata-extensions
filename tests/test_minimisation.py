@@ -1,4 +1,4 @@
-"""Tests du lot 5 : préfixe clos, états distinguables, classes de Nerode, minimisation."""
+"""Tests  : préfixe clos, états distinguables, classes de Nerode, minimisation."""
 
 import pytest
 
