@@ -18,13 +18,14 @@ The variables are the left-hand sides; every other symbol is a terminal.
 from dataclasses import dataclass
 from typing import Dict, FrozenSet, Iterable, List, Optional, Tuple
 
+from .transformations import GrammarTransformMixin
 from .tree import EPSILON, ParseTree
 
 Rule = Tuple[str, Tuple[str, ...]]
 
 
 @dataclass(frozen=True)
-class Grammar:
+class Grammar(GrammarTransformMixin):
     """An immutable context-free grammar."""
 
     variables: FrozenSet[str]

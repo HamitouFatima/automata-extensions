@@ -5,6 +5,7 @@ automaton, obtained by ``_deterministic_complete`` (determinisation if
 needed, then addition of a sink state).
 """
 
+from ..._order import canon_repr
 from collections import deque
 from typing import FrozenSet, Hashable
 
@@ -20,8 +21,8 @@ def _marked_pairs(automaton) -> FrozenSet[FrozenSet[State]]:
     final, or when some letter leads to an already marked pair. We repeat
     until nothing changes (iterative refinement of the pairs).
     """
-    states = sorted(automaton.states, key=repr)
-    symbols = sorted(automaton.input_symbols, key=repr)
+    states = sorted(automaton.states, key=canon_repr)
+    symbols = sorted(automaton.input_symbols, key=canon_repr)
     table = {(source, symbol): target for source, target, symbol in automaton._edges()}
     finals = automaton._final_states()
     pairs = [
@@ -36,7 +37,7 @@ def _marked_pairs(automaton) -> FrozenSet[FrozenSet[State]]:
         for pair in pairs:
             if pair in marked:
                 continue
-            first, second = sorted(pair, key=repr)
+            first, second = sorted(pair, key=canon_repr)
             if any(
                 frozenset((table[(first, symbol)], table[(second, symbol)])) in marked
                 for symbol in symbols
@@ -53,8 +54,8 @@ def _nerode_blocks(automaton) -> FrozenSet[FrozenSet[State]]:
     if, for every letter, their successors are in the same block. The
     partition is stable when a round does not split any block.
     """
-    states = sorted(automaton.states, key=repr)
-    symbols = sorted(automaton.input_symbols, key=repr)
+    states = sorted(automaton.states, key=canon_repr)
+    symbols = sorted(automaton.input_symbols, key=canon_repr)
     table = {(source, symbol): target for source, target, symbol in automaton._edges()}
     finals = automaton._final_states()
     block = {state: int(state in finals) for state in states}
@@ -221,11 +222,11 @@ class MinimisationMixin:
         classes = _nerode_blocks(dfa)
         block_of = {state: block for block in classes for state in block}
         table = {(s, a): t for s, t, a in dfa._edges()}
-        symbols = sorted(dfa.input_symbols, key=repr)
+        symbols = sorted(dfa.input_symbols, key=canon_repr)
         finals = dfa._final_states()
         transitions = {}
         for block in classes:
-            representative = min(block, key=repr)
+            representative = min(block, key=canon_repr)
             transitions[block] = {
                 symbol: block_of[table[(representative, symbol)]] for symbol in symbols
             }
@@ -234,7 +235,7 @@ class MinimisationMixin:
             input_symbols=dfa.input_symbols,
             transitions=transitions,
             initial_state=block_of[dfa.initial_state],
-            final_states=frozenset(b for b in classes if min(b, key=repr) in finals),
+            final_states=frozenset(b for b in classes if min(b, key=canon_repr) in finals),
         )
 
     # ------------------------------------------------------------------
@@ -264,9 +265,9 @@ class MinimisationMixin:
         epsilon_back = _build_adjacency(self.states, epsilon_pairs, reverse=True)
 
         def closure(states):
-            return frozenset(_bfs(epsilon_back, sorted(states, key=repr)))
+            return frozenset(_bfs(epsilon_back, sorted(states, key=canon_repr)))
 
-        symbols = sorted(self.input_symbols, key=repr)
+        symbols = sorted(self.input_symbols, key=canon_repr)
         start = closure(self._final_states())
         seen = {start}
         pending = deque([start])

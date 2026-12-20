@@ -6,7 +6,10 @@ from typing import FrozenSet, Hashable
 from automata.fa.nfa import NFA
 
 from .base import ExtendedFA
-
+from .._order import canon_repr
+from typing import TYPE_CHECKING, FrozenSet, Hashable
+if TYPE_CHECKING:  # pragma: no cover
+    from .dfa import ExtendedDFA
 
 class ExtendedNFA(ExtendedFA, NFA):
     """NFA with the extra algorithms of ``ExtendedFA``."""
@@ -63,7 +66,7 @@ class ExtendedNFA(ExtendedFA, NFA):
         for source, target, symbol in self._edges():
             if not self._is_epsilon(symbol):
                 moves.setdefault((source, symbol), set()).add(target)
-        symbols = sorted(self.input_symbols, key=repr)
+        symbols = sorted(self.input_symbols, key=canon_repr)
 
         start = closure([self.initial_state])
         seen = {start}
@@ -92,6 +95,22 @@ class ExtendedNFA(ExtendedFA, NFA):
             initial_state=start,
             final_states=finals,
         )
+
+    def to_nfa(self) -> "ExtendedNFA":
+        """An NFA is already an NFA: returned as is (automata are immutable)."""
+        return self
+
+    def complement(self) -> "ExtendedDFA":
+        """DFA recognising the complement language.
+
+        The NFA is determinised first (the subset construction gives a complete
+        DFA), then final and non-final states are swapped.
+
+        Complexity
+        ----------
+        Exponential in the worst case (determinisation).
+        """
+        return self.determinize().complement()
 
     def _build_without_epsilon(self) -> "ExtendedNFA":
         """delta'(q, a) = delta(closure(q), a); final if closure(q) meets F."""

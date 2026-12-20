@@ -10,6 +10,7 @@ from .mixins.minimisation import MinimisationMixin
 from .mixins.operations import OperationsMixin
 from .mixins.relations import RelationsMixin
 from .mixins.visualisation import VisualisationMixin
+from .mixins.simulation import SimulationMixin
 
 
 class ExtendedFA(
@@ -20,6 +21,7 @@ class ExtendedFA(
     MinimisationMixin,
     OperationsMixin,
     GrammaireMixin,
+    SimulationMixin,
     VisualisationMixin,
     FA,
 ):

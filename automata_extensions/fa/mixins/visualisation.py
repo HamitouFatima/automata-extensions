@@ -1,14 +1,18 @@
 """Visualisation mixin: DOT, SVG, PDF, PNG (through Graphviz) and TikZ (pure Python).
 
-``dot()`` and ``tikz()`` only build text and need no external program.
-``svg()``, ``pdf()`` and ``png()`` call the Graphviz ``dot`` executable.
+``dot()``, ``tikz()`` and ``svg(engine="builtin")`` only build text and need no
+external program. ``svg()``, ``pdf()`` and ``png()`` call the Graphviz ``dot``
+executable by default.
 """
 
+from ..._order import canon_repr
 import shutil
-import subprocess
 from collections import deque
 from pathlib import Path
 from typing import Dict, List, Tuple
+
+from ...graphviz_utils import dot_escape, run_graphviz
+from .._svg import automaton_svg
 
 
 def _pretty(state) -> str:
@@ -18,10 +22,6 @@ def _pretty(state) -> str:
     if isinstance(state, tuple):
         return "(" + ",".join(_pretty(item) for item in state) + ")"
     return str(state)
-
-
-def _dot_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
 def _latex_escape(text: str) -> str:
@@ -43,7 +43,7 @@ class VisualisationMixin:
     # ------------------------------------------------------------------
     def _state_ids(self) -> Dict[object, int]:
         """A stable number for each state (sorted by repr)."""
-        return {state: number for number, state in enumerate(sorted(self.states, key=repr))}
+        return {state: number for number, state in enumerate(sorted(self.states, key=canon_repr))}
 
     def _grouped_edges(self) -> Dict[Tuple[object, object], List[str]]:
         """Edges (source, target) -> sorted labels (parallel edges are merged)."""
@@ -78,12 +78,12 @@ class VisualisationMixin:
         ]
         for state, number in ids.items():
             shape = "doublecircle" if state in finals else "circle"
-            lines.append(f'  n{number} [label="{_dot_escape(_pretty(state))}", shape={shape}];')
+            lines.append(f'  n{number} [label="{dot_escape(_pretty(state))}", shape={shape}];')
         lines.append(f"  __start -> n{ids[self.initial_state]};")
         for (source, target), labels in sorted(
             self._grouped_edges().items(), key=lambda item: (ids[item[0][0]], ids[item[0][1]])
         ):
-            text = _dot_escape(", ".join(labels))
+            text = dot_escape(", ".join(labels))
             lines.append(f'  n{ids[source]} -> n{ids[target]} [label="{text}"];')
         lines.append("}")
         return "\n".join(lines) + "\n"
@@ -93,26 +93,40 @@ class VisualisationMixin:
     # ------------------------------------------------------------------
     def _run_graphviz(self, output_format: str) -> bytes:
         """Run the Graphviz ``dot`` program on ``self.dot()``."""
-        executable = shutil.which("dot")
-        if executable is None:
-            raise RuntimeError(
-                "Graphviz introuvable : installe Graphviz et vérifie que le programme "
-                "'dot' est dans le PATH (redémarre le terminal après l'installation)."
-            )
-        result = subprocess.run(
-            [executable, f"-T{output_format}"],
-            input=self.dot().encode("utf-8"),
-            capture_output=True,
-            timeout=60,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(result.stderr.decode("utf-8", errors="replace"))
-        return result.stdout
+        return run_graphviz(self.dot(), output_format)
 
-    def svg(self) -> str:
-        """SVG drawing of the automaton (needs Graphviz)."""
-        return self._run_graphviz("svg").decode("utf-8")
+    def svg(self, engine: str = "graphviz") -> str:
+        """SVG drawing of the automaton.
+
+        Parameters
+        ----------
+        engine : {"graphviz", "builtin", "auto"}
+            ``"graphviz"`` (default) needs the Graphviz ``dot`` program;
+            ``"builtin"`` uses a small pure-Python drawing (simple layered
+            layout, no external program); ``"auto"`` tries Graphviz first and
+            falls back to the built-in drawing if it is not installed.
+
+        Raises
+        ------
+        RuntimeError
+            If Graphviz is required but missing, or fails.
+        ValueError
+            If ``engine`` is unknown.
+
+        Complexity
+        ----------
+        O(|Q| + |E| log |E|) (plus the time of Graphviz).
+        """
+        if engine not in ("graphviz", "builtin", "auto"):
+            raise ValueError(f"unknown engine {engine!r}: use 'graphviz', 'builtin' or 'auto'")
+        if engine == "builtin":
+            return automaton_svg(self, _pretty)
+        try:
+            return self._run_graphviz("svg").decode("utf-8")
+        except RuntimeError:
+            if engine == "graphviz" or shutil.which("dot") is not None:
+                raise
+            return automaton_svg(self, _pretty)
 
     def pdf(self) -> bytes:
         """PDF drawing of the automaton, as bytes (needs Graphviz)."""
@@ -149,7 +163,7 @@ class VisualisationMixin:
                     queue.append(neighbour)
         last = max(depth.values()) + 1
         layers: Dict[int, list] = {}
-        for state in sorted(self.states, key=repr):
+        for state in sorted(self.states, key=canon_repr):
             layers.setdefault(depth.get(state, last), []).append(state)
 
         lines = ["\\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]"]
@@ -197,7 +211,8 @@ class VisualisationMixin:
         """Write the automaton to a file; the extension chooses the format.
 
         Supported: ``.dot``, ``.svg``, ``.pdf``, ``.png`` (the last three
-        need Graphviz), ``.tex`` (standalone TikZ document).
+        need Graphviz), ``.tex`` (standalone TikZ document) and ``.html``
+        (interactive simulator, see ``animate``; needs no Graphviz).
         """
         path = Path(path)
         suffix = path.suffix.lower()
@@ -211,5 +226,9 @@ class VisualisationMixin:
             path.write_bytes(self.png())
         elif suffix == ".tex":
             path.write_text(self.tikz(standalone=True), encoding="utf-8")
+        elif suffix in (".html", ".htm"):
+            path.write_text(self.animate(), encoding="utf-8")
         else:
-            raise ValueError(f"unsupported format {suffix!r}: use .dot, .svg, .pdf, .png or .tex")
+            raise ValueError(
+                f"unsupported format {suffix!r}: use .dot, .svg, .pdf, .png, .tex or .html"
+            )

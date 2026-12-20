@@ -1,11 +1,12 @@
 """DFA étendu."""
 
-from typing import FrozenSet, Hashable
+from typing import TYPE_CHECKING, FrozenSet, Hashable
 
 from automata.fa.dfa import DFA
 
 from .base import ExtendedFA
-
+if TYPE_CHECKING:  # pragma: no cover
+    from .nfa import ExtendedNFA
 
 class ExtendedDFA(ExtendedFA, DFA):
     """DFA with the extra algorithms of ``ExtendedFA``."""
@@ -74,3 +75,14 @@ class ExtendedDFA(ExtendedFA, DFA):
     def _build_determinized(self) -> "ExtendedDFA":
         """A DFA is already deterministic: returned as is (not completed)."""
         return self
+
+    def to_nfa(self) -> "ExtendedNFA":
+        """The same automaton as an ``ExtendedNFA`` (every target becomes a singleton).
+
+        Complexity
+        ----------
+        O(|Q| * |Sigma|).
+        """
+        from .nfa import ExtendedNFA  # imported here: avoids a circular import
+
+        return ExtendedNFA.from_dfa(self)

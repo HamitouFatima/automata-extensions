@@ -1,6 +1,6 @@
 """Démonstration : on crée un automate et on teste les méthodes des lots 1 à 8.
 
-Lancer depuis le dossier du projet :   python examples/demo_automate.py
+Lancer :  python examples/demo_automate.py
 Modifie l'automate ci-dessous (ÉTAPE 1) pour essayer le tien.
 """
 

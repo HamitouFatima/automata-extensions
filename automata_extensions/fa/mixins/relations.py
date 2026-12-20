@@ -5,6 +5,7 @@ determinised and completed, so that the product construction is correct for
 every combination (see ``_comparable``).
 """
 
+from ..._order import canon_repr
 from collections import deque
 from typing import Callable, Optional
 
@@ -39,8 +40,8 @@ class RelationsMixin:
         if frozenset(self.input_symbols) != frozenset(other.input_symbols):
             raise ValueError(
                 "the automata must have the same alphabet: "
-                f"{sorted(self.input_symbols, key=repr)} != "
-                f"{sorted(other.input_symbols, key=repr)}"
+                f"{sorted(self.input_symbols, key=canon_repr)} != "
+                f"{sorted(other.input_symbols, key=canon_repr)}"
             )
 
     def _comparable(self, other):
@@ -78,7 +79,7 @@ class RelationsMixin:
         from ..dfa import ExtendedDFA  # imported here: avoids a circular import
 
         left, right = self._comparable(other)
-        symbols = sorted(left.input_symbols, key=repr)
+        symbols = sorted(left.input_symbols, key=canon_repr)
         start = (left.initial_state, right.initial_state)
         seen = {start}
         pending = deque([start])
@@ -216,7 +217,7 @@ class RelationsMixin:
             row_mine, row_theirs = rows_self.get(mine, {}), rows_other.get(theirs, {})
             if set(row_mine) != set(row_theirs):
                 return False
-            for symbol in sorted(row_mine, key=repr):
+            for symbol in sorted(row_mine, key=canon_repr):
                 next_mine, next_theirs = row_mine[symbol], row_theirs[symbol]
                 if next_mine in mapping:
                     if mapping[next_mine] != next_theirs:

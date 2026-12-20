@@ -14,3 +14,13 @@ htmlcov/
 
 # Fichiers temporaires
 *.log
+# Résultats générés par les exemples
+examples/output/
+
+# Fichiers générés par la démonstration
+demo_automate.dot
+demo_automate.pdf
+demo_automate.svg
+demo_automate.tex
+dfa_apres_minimisation.svg
+dfa_avant_minimisation.svg

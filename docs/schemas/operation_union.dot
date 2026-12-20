@@ -5,14 +5,14 @@ digraph automaton {
   __start [shape=point, label=""];
   n0 [label="{(p0,s0)}", shape=circle];
   n1 [label="{(p1,s1)}", shape=doublecircle];
-  n2 [label="{(sink,s0)}", shape=circle];
-  n3 [label="{(p2,s0),(sink,s1)}", shape=doublecircle];
+  n2 [label="{(p2,s0),(sink,s1)}", shape=doublecircle];
+  n3 [label="{(sink,s0)}", shape=circle];
   __start -> n0;
   n0 -> n1 [label="a"];
-  n0 -> n2 [label="b"];
-  n1 -> n3 [label="a, b"];
-  n2 -> n2 [label="b"];
-  n2 -> n3 [label="a"];
-  n3 -> n2 [label="b"];
-  n3 -> n3 [label="a"];
+  n0 -> n3 [label="b"];
+  n1 -> n2 [label="a, b"];
+  n2 -> n2 [label="a"];
+  n2 -> n3 [label="b"];
+  n3 -> n2 [label="a"];
+  n3 -> n3 [label="b"];
 }

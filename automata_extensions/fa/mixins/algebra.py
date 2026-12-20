@@ -2,6 +2,7 @@
 
 from collections import deque
 from typing import Dict, FrozenSet, Hashable, Iterable, List, Optional, Tuple
+from ..._order import canon_repr
 
 State = Hashable
 
@@ -23,7 +24,7 @@ class AlgebraMixin:
         looking at the states.
         """
         self._require_symbol_labels("Myhill-Nerode classes")
-        letters = sorted(self.input_symbols, key=repr)
+        letters = sorted(self.input_symbols, key=canon_repr)
         classes: List[Tuple[str, object]] = [("", self.left_quotient_by_word(""))]
         transitions: Dict[Tuple[int, str], int] = {}
         pending = deque([0])
@@ -117,14 +118,14 @@ class AlgebraMixin:
                 raise ValueError("a block of the partition cannot be empty")
             unknown = block - frozenset(self.states)
             if unknown:
-                raise ValueError(f"unknown states in the partition: {sorted(unknown, key=repr)}")
+                raise ValueError(f"unknown states in the partition: {sorted(unknown, key=canon_repr)}")
             if block & seen:
                 raise ValueError("a state belongs to two blocks")
             seen |= block
         missing = frozenset(self.states) - seen
         if missing:
-            raise ValueError(f"the partition must cover every state; missing: {sorted(missing, key=repr)}")
-        return sorted(blocks, key=lambda block: sorted(repr(state) for state in block))
+            raise ValueError(f"the partition must cover every state; missing: {sorted(missing, key=canon_repr)}")
+        return sorted(blocks, key=lambda block: sorted(canon_repr(state) for state in block))
 
     def is_congruence(self, partition: Iterable[Iterable[State]]) -> bool:
         """True if merging the blocks gives an equivalent automaton (a *congruence*).
@@ -283,7 +284,7 @@ class AlgebraMixin:
                 return None
             if strong and state not in mine_finals and image in their_finals:
                 return None
-            for symbol, target in sorted(rows_mine.get(state, {}).items(), key=repr):
+            for symbol, target in sorted(rows_mine.get(state, {}).items(), key=canon_repr):
                 if symbol not in rows_theirs.get(image, {}):
                     return None
                 wanted = rows_theirs[image][symbol]
@@ -319,9 +320,9 @@ class AlgebraMixin:
         from ...algebra import SyntacticMonoid
 
         dfa = self.minimize()
-        states = sorted(dfa.states, key=repr)
+        states = sorted(dfa.states, key=canon_repr)
         position = {state: number for number, state in enumerate(states)}
-        letters = tuple(sorted(dfa.input_symbols, key=repr))
+        letters = tuple(sorted(dfa.input_symbols, key=canon_repr))
         table = {(s, a): t for s, t, a in dfa._edges()}
         step = {
             letter: tuple(position[table[(state, letter)]] for state in states)

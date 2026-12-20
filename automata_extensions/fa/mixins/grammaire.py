@@ -1,5 +1,6 @@
 """Grammar mixin: from an automaton to a regular grammar."""
 
+from ..._order import canon_repr
 from .visualisation import _pretty
 
 
@@ -12,7 +13,7 @@ class GrammaireMixin:
         """One variable name per state: readable, unique, and never equal to a terminal."""
         used = set(self.input_symbols)
         names = {}
-        for state in sorted(self.states, key=repr):
+        for state in sorted(self.states, key=canon_repr):
             name = _pretty(state)
             while name in used:
                 name += "'"
@@ -41,10 +42,10 @@ class GrammaireMixin:
         self._require_symbol_labels("to_right_grammar")
         names = self._variable_names()
         rules = []
-        for source, target, symbol in sorted(self._edges(), key=repr):
+        for source, target, symbol in sorted(self._edges(), key=canon_repr):
             rhs = (names[target],) if self._is_epsilon(symbol) else (symbol, names[target])
             rules.append((names[source], rhs))
-        for final in sorted(self._final_states(), key=repr):
+        for final in sorted(self._final_states(), key=canon_repr):
             rules.append((names[final], ()))
         return Grammar.from_rules(rules, start=names[self.initial_state], terminals=self.input_symbols)
 

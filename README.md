@@ -13,13 +13,9 @@ Ce projet vise à enrichir cette bibliothèque en ajoutant des fonctionnalités 
 ### Architecture
 
 L'extension repose sur l'héritage multiple et l'utilisation de mixins :
-
+```markdown
 ```python
-ExtendedFA = AnalyseMixin + ConversionMixin + RelationsMixin + MinimisationMixin + OperationsMixin + GrammaireMixin + VisualisationMixin + FA
-
-ExtendedDFA  = ExtendedFA + DFA
-ExtendedNFA  = ExtendedFA + NFA
-ExtendedGNFA = ExtendedFA + GNFA
+from automata_extensions.fa import ExtendedFA, ExtendedDFA, ExtendedNFA, ExtendedGNFA
 ```
 
 Les algorithmes qui dépendent uniquement du graphe de l'automate (états et transitions) sont implémentés une seule fois dans `ExtendedFA`. Ils sont ainsi réutilisables pour les différents types d'automates.
@@ -98,7 +94,7 @@ python -m pytest
 | Les prédicats commencent par `is_` | `is_trim()`, `is_accessible(q)` |
 | Les algorithmes restent lisibles et proches des cours | BFS clair |
 | Chaque méthode possède une docstring indiquant sa complexité | Voir le code |
-| Les parcours sont déterministes : successeurs triés par `repr` | Résultats reproductibles |
+|Les parcours sont déterministes : successeurs triés selon `canon_repr` | Résultats reproductibles |
 
 ---
 
@@ -239,11 +235,26 @@ L'ajout d'un état puits permet donc de rendre explicites toutes les transitions
 ### 5.5 Exemple
 
 ```python
+from automata_extensions.fa import ExtendedDFA
+
+dfa = ExtendedDFA(
+    states={"q0", "q1", "q2"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1", "b": "q0"},
+        "q1": {"a": "q2"},
+        "q2": {"a": "q2"},
+    },
+    initial_state="q0",
+    final_states={"q2"},
+    allow_partial=True,
+)
+
 dfa.is_complete()         # False
 full = dfa.complete()     # nouvel automate avec un état sink
 co = dfa.complement()     # complète puis échange les états finaux
 dfa.trace("aaa")          # ('q0', 'q1', 'q2', 'q2')
-dfa.is_infinite()         # True si une boucle utile permet de lire des lettres
+dfa.is_infinite()         # True
 ```
 
 ### 5.6 Décisions de conception et limites
@@ -320,11 +331,25 @@ Un automate ne possédant qu'un seul état initial, un nouvel état `start` est 
 ### 6.5 Exemple
 
 ```python
+from automata_extensions.fa import ExtendedNFA
+
+nfa = ExtendedNFA(
+    states={"q0", "q1", "q2"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"": {"q1"}, "a": {"q0"}},
+        "q1": {"b": {"q1", "q2"}},
+        "q2": {},
+    },
+    initial_state="q0",
+    final_states={"q2"},
+)
+
 nfa.is_deterministic()                 # False
-dfa = nfa.determinize()                # DFA complet
+dfa = nfa.determinize()                # déterminisation
 nfa.remove_epsilon_transitions()       # même langage, sans ε
 dfa.reverse().determinize()            # miroir puis déterminisation
-nfa.epsilon_closure("q0")              # frozenset({'q0', 'q1'})
+nfa.epsilon_closure("q0")              # fermeture ε de q0
 ```
 
 ### 6.6 Décisions de conception et limites
@@ -395,16 +420,42 @@ Valeurs de retour :
 - Une chaîne : le mot accepté le plus court.
 
 ### 7.5 Exemple
+```python 
+from automata_extensions.fa import ExtendedDFA
 
-```python
-chain.product(other, lambda a, b: a and b)  # intersection
-a.language_subset(b)                        # L(a) ⊆ L(b) ?
-a.inclusion_counterexample(b)               # contre-exemple le plus court
-a.language_equals(b)                        # langages égaux ?
-a.distinguishing_word(b)                    # mot qui distingue les langages
-a.is_isomorphic(b)                          # même automate à renommage près ?
-a.is_universal()                             # accepte tous les mots ?
-a.shortest_word()                            # mot accepté le plus court
+a = ExtendedDFA(
+    states={"q0", "q1"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1", "b": "q0"},
+        "q1": {"a": "q1", "b": "q0"},
+    },
+    initial_state="q0",
+    final_states={"q1"},
+)
+
+b = ExtendedDFA(
+    states={"p0", "p1"},
+    input_symbols={"a", "b"},
+    transitions={
+        "p0": {"a": "p0", "b": "p1"},
+        "p1": {"a": "p0", "b": "p1"},
+    },
+    initial_state="p0",
+    final_states={"p1"},
+)
+
+chain = a
+other = b
+
+chain.product(other, lambda x, y: x and y)
+a.language_subset(b)
+a.inclusion_counterexample(b)
+a.language_equals(b)
+a.distinguishing_word(b)
+a.is_isomorphic(b)
+a.is_universal()
+a.shortest_word()
 ```
 
 ### 7.6 Décisions de conception et limites
@@ -467,12 +518,38 @@ Tous les DFA complets qui reconnaissent le même langage possèdent le même DFA
 ### 8.4 Exemple
 
 ```python
-dfa.is_minimal()                  # False
-small = dfa.minimize()            # DFA minimal
-dfa.nerode_classes()              # classes d'équivalence
-dfa.distinguishable_pairs()       # paires d'états distinguables
-dfa.is_prefix_closed()            # langage préfixe clos ?
-nfa.minimize()                    # NFA -> DFA minimal
+from automata_extensions.fa import ExtendedDFA, ExtendedNFA
+
+dfa = ExtendedDFA(
+    states={"q0", "q1", "q2"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1"},
+        "q1": {"b": "q2"},
+        "q2": {"a": "q2"},
+    },
+    initial_state="q0",
+    final_states={"q2"},
+    allow_partial=True,
+)
+
+nfa = ExtendedNFA(
+    states={"q0", "q1"},
+    input_symbols={"a"},
+    transitions={
+        "q0": {"a": {"q0", "q1"}},
+        "q1": {},
+    },
+    initial_state="q0",
+    final_states={"q1"},
+)
+
+dfa.is_minimal()
+small = dfa.minimize()
+dfa.nerode_classes()
+dfa.distinguishable_pairs()
+dfa.is_prefix_closed()
+nfa.minimize()
 ```
 
 ### 8.5 Décisions de conception et limites
@@ -558,10 +635,34 @@ Le test `test_brzozowski_gives_the_same_minimal_dfa` compare le résultat à cel
 ### 9.4 Exemple
 
 ```python
-a.language_union(b)                       # DFA complet
-a.language_difference(b).is_empty()       # teste si L(a) est inclus dans L(b)
+from automata_extensions.fa import ExtendedDFA
+
+a = ExtendedDFA(
+    states={"q0", "q1"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1", "b": "q0"},
+        "q1": {"a": "q1", "b": "q0"},
+    },
+    initial_state="q0",
+    final_states={"q1"},
+)
+
+b = ExtendedDFA(
+    states={"p0", "p1"},
+    input_symbols={"a", "b"},
+    transitions={
+        "p0": {"a": "p0", "b": "p1"},
+        "p1": {"a": "p0", "b": "p1"},
+    },
+    initial_state="p0",
+    final_states={"p1"},
+)
+
+a.language_union(b)
+a.language_difference(b).is_empty()
 a.language_concatenation(b).accepts("aaab")
-a.language_star().accepts("")             # True
+a.language_star().accepts("")
 a.left_quotient_by_word("ab")
 a.right_quotient_by_word("a")
 a.brzozowski_minimize().is_isomorphic(a.minimize())
@@ -691,6 +792,7 @@ Le système est ensuite résolu pour obtenir l'expression régulière du langage
 
 ```python
 from automata_extensions.regex import parse, arden
+from automata_extensions.fa import ExtendedDFA
 
 r = parse("(a|b)*abb")
 
@@ -701,6 +803,8 @@ nfa = r.to_nfa()
 dfa = r.to_dfa()
 
 dfa.dot()
+
+automate = dfa
 
 automate.equation_system()
 automate.to_regex_by_equations()
@@ -811,6 +915,21 @@ Après déterminisation :
 ### 11.5 Exemple
 
 ```python
+from automata_extensions.fa import ExtendedDFA
+
+dfa = ExtendedDFA(
+    states={"q0", "q1", "q2"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1"},
+        "q1": {"b": "q2"},
+        "q2": {"a": "q2"},
+    },
+    initial_state="q0",
+    final_states={"q2"},
+    allow_partial=True,
+)
+
 dfa.to_regex_by_elimination()
 dfa.state_elimination_steps()
 
@@ -950,6 +1069,20 @@ Par exemple, le langage \((aa)^*\) possède un monoïde syntaxique non apériodi
 **Calcul des classes de Myhill–Nerode et construction de l'automate résiduel :**
 
 ```python
+from automata_extensions.fa import ExtendedDFA
+
+automate = ExtendedDFA(
+    states={"q0", "q1", "q2"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1", "b": "q0"},
+        "q1": {"a": "q1", "b": "q2"},
+        "q2": {"a": "q1", "b": "q0"},
+    },
+    initial_state="q0",
+    final_states={"q2"},
+)
+
 for classe in automate.myhill_nerode_classes():
     print(classe.label, classe.is_final)
 
@@ -959,6 +1092,20 @@ residuel = automate.residual_automaton()
 **Construction d'un automate quotient :**
 
 ```python
+from automata_extensions.fa import ExtendedDFA
+
+accessible = ExtendedDFA(
+    states={"q0", "q1", "q2"},
+    input_symbols={"a"},
+    transitions={
+        "q0": {"a": "q1"},
+        "q1": {"a": "q2"},
+        "q2": {"a": "q2"},
+    },
+    initial_state="q0",
+    final_states={"q2"},
+)
+
 blocs = accessible.nerode_classes()
 
 quotient, projection = accessible.quotient_by(blocs)
@@ -973,6 +1120,19 @@ accessible.is_morphism(
 **Calcul du monoïde syntaxique :**
 
 ```python
+from automata_extensions.fa import ExtendedDFA
+
+automate = ExtendedDFA(
+    states={"q0", "q1"},
+    input_symbols={"a", "b"},
+    transitions={
+        "q0": {"a": "q1", "b": "q0"},
+        "q1": {"a": "q1", "b": "q0"},
+    },
+    initial_state="q0",
+    final_states={"q1"},
+)
+
 monoide = automate.syntactic_monoid()
 
 monoide.class_of("aabaa")

@@ -12,7 +12,7 @@ This normalisation is what makes the set of Brzozowski derivatives finite.
 """
 
 from dataclasses import dataclass
-from typing import FrozenSet, Iterable, Optional, Tuple
+from typing import Dict, FrozenSet, Iterable, Optional, Tuple
 
 OPERATORS = set("|*+?()")
 RESERVED = OPERATORS | {"ε", "∅"}
@@ -153,6 +153,114 @@ class Regex:
             transitions=rows,
             initial_state=start,
             final_states=frozenset({accept}),
+        )
+
+    # ------------------------------------------------------------------
+    # Positions (Glushkov): firstpos, lastpos, followpos
+    # ------------------------------------------------------------------
+    def _analyse_positions(self):
+        """Number the symbol occurrences 1..n from left to right and compute first/last/follow.
+
+        Returns ``(symbols, nullable, first, last, follow)``. Each occurrence of
+        a symbol in the *canonical* expression is a position (``a|a`` is
+        already ``a``, so it has a single position).
+        """
+        symbols = []
+        follow = {}
+
+        def visit(node):
+            if isinstance(node, Symbol):
+                symbols.append(node.char)
+                position = len(symbols)
+                follow[position] = set()
+                return False, {position}, {position}
+            if isinstance(node, Epsilon):
+                return True, set(), set()
+            if isinstance(node, Empty):
+                return False, set(), set()
+            if isinstance(node, Union):
+                results = [visit(part) for part in node.parts]
+                return (
+                    any(r[0] for r in results),
+                    set().union(*(r[1] for r in results)),
+                    set().union(*(r[2] for r in results)),
+                )
+            if isinstance(node, Concat):
+                nullable, first, last = visit(node.parts[0])
+                for part in node.parts[1:]:
+                    next_nullable, next_first, next_last = visit(part)
+                    for position in last:
+                        follow[position] |= next_first
+                    first = first | next_first if nullable else first
+                    last = next_last | last if next_nullable else next_last
+                    nullable = nullable and next_nullable
+                return nullable, first, last
+            nullable, first, last = visit(node.inner)                      # Star
+            for position in last:
+                follow[position] |= first
+            return True, first, last
+
+        nullable, first, last = visit(self)
+        return tuple(symbols), nullable, first, last, follow
+
+    def positions(self) -> Tuple[str, ...]:
+        """The symbol of each position: ``positions()[i - 1]`` is the symbol at position ``i``."""
+        return self._analyse_positions()[0]
+
+    def firstpos(self) -> FrozenSet[int]:
+        """Positions (1-based) that can start a word of the language.
+
+        Complexity
+        ----------
+        O(n^2) in the worst case (n = number of positions).
+
+        References
+        ----------
+        Aho, Sethi & Ullman, Compilers, section on regular expressions to DFA.
+        """
+        return frozenset(self._analyse_positions()[2])
+
+    def lastpos(self) -> FrozenSet[int]:
+        """Positions (1-based) that can end a word of the language."""
+        return frozenset(self._analyse_positions()[3])
+
+    def followpos(self) -> Dict[int, FrozenSet[int]]:
+        """``followpos()[i]``: positions that can come right after position ``i`` in a word."""
+        return {position: frozenset(found) for position, found in self._analyse_positions()[4].items()}
+
+    def to_glushkov_nfa(self, alphabet: Optional[Iterable[str]] = None):
+        """NFA without epsilon edge (Glushkov / position automaton) of the expression.
+
+        States are ``q0`` (initial) and ``q1 ... qn``, one per position. Edges:
+        ``q0 --x--> qj`` for ``j`` in firstpos, and ``qi --x--> qj`` for ``j`` in
+        followpos(i), where ``x`` is the symbol at position ``j``. Final states:
+        lastpos, plus ``q0`` if the expression is nullable.
+
+        Complexity
+        ----------
+        O(n^2) for n positions.
+
+        References
+        ----------
+        Glushkov (1961); McNaughton & Yamada (1960).
+        """
+        from ..fa import ExtendedNFA  # imported here: avoids a circular import
+
+        symbols = self._check_alphabet(alphabet)
+        letters, nullable, first, last, follow = self._analyse_positions()
+        names = [f"q{i}" for i in range(len(letters) + 1)]
+        rows = {name: {} for name in names}
+        for source, targets in [(0, first)] + sorted(follow.items()):
+            for target in sorted(targets):
+                row = rows[names[source]]
+                row[letters[target - 1]] = frozenset(row.get(letters[target - 1], frozenset()) | {names[target]})
+        finals = {names[i] for i in last} | ({names[0]} if nullable else set())
+        return ExtendedNFA(
+            states=frozenset(names),
+            input_symbols=symbols,
+            transitions=rows,
+            initial_state=names[0],
+            final_states=frozenset(finals),
         )
 
     # ------------------------------------------------------------------

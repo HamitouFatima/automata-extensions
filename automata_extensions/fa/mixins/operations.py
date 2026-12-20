@@ -1,10 +1,13 @@
-"""Operations mixin: union, intersection, difference, concatenation, star, quotients.
+"""Operations mixin: union, intersection, difference, concatenation, star, shuffle, quotients.
 
 All the operations take (or return) automata over the *same alphabet*.
 The methods are named ``language_...`` because automata-lib already has
 ``union``, ``intersection``, ``left_quotient``... with other signatures,
 which we do not want to hide.
 """
+
+from ..._order import canon_repr
+from collections import deque
 
 
 def _rows(automaton, tag=None):
@@ -62,6 +65,15 @@ class OperationsMixin:
         """
         self._check_operand(other)
         return self.language_intersection(other.determinize().complement())
+
+    def language_symmetric_difference(self, other):
+        """Complete DFA of the words accepted by exactly one of the two automata.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * |Sigma|).
+        """
+        return self.product(other, lambda a, b: a != b)
 
     # ------------------------------------------------------------------
     # 45. Concatenation
@@ -128,6 +140,74 @@ class OperationsMixin:
         )
 
     # ------------------------------------------------------------------
+    # Shuffle (interleaving of two languages)
+    # ------------------------------------------------------------------
+    def language_shuffle(self, other):
+        """NFA of the shuffle of L(self) and L(other).
+
+        The shuffle is the set of words obtained by interleaving a word ``u`` of
+        the first language and a word ``v`` of the second one, each keeping the
+        order of its own letters: ``shuffle(ab, c) = {abc, acb, cab}``.
+
+        Product construction: a state is a pair ``(p, q)``; from it the
+        automaton may *either* move the first component (``p --a--> p'`` gives
+        ``(p, q) --a--> (p', q)``) *or* move the second one (``(p, q) --a--> (p, q')``),
+        epsilon edges included. A pair is final when both components are.
+        Only the pairs accessible from ``(initial, initial)`` are built.
+
+        Parameters
+        ----------
+        other : ExtendedFA
+            Automaton over the same alphabet.
+
+        Raises
+        ------
+        TypeError, ValueError
+            If ``other`` is not an extended automaton or the alphabets differ.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * (|E1| + |E2|)) at worst (the product has |Q1| * |Q2| states).
+
+        References
+        ----------
+        Hopcroft, Motwani & Ullman, closure properties; the shuffle of two
+        regular languages is regular.
+        """
+        from ..nfa import ExtendedNFA  # imported here: avoids a circular import
+
+        self._check_operand(other)
+        first, second = _rows(self), _rows(other)
+        start = (self.initial_state, other.initial_state)
+        seen = {start}
+        pending = deque([start])
+        rows = {}
+        while pending:
+            pair = pending.popleft()
+            left, right = pair
+            row = {}
+            for symbol, targets in first[left].items():          # the first automaton moves
+                row.setdefault(symbol, set()).update((target, right) for target in targets)
+            for symbol, targets in second[right].items():        # the second automaton moves
+                row.setdefault(symbol, set()).update((left, target) for target in targets)
+            rows[pair] = row
+            for targets in row.values():
+                for target in targets:
+                    if target not in seen:
+                        seen.add(target)
+                        pending.append(target)
+        left_finals, right_finals = self._final_states(), other._final_states()
+        return ExtendedNFA(
+            states=frozenset(seen),
+            input_symbols=self.input_symbols,
+            transitions=_freeze(rows),
+            initial_state=start,
+            final_states=frozenset(
+                (p, q) for (p, q) in seen if p in left_finals and q in right_finals
+            ),
+        )
+
+    # ------------------------------------------------------------------
     # 47. Left quotient by a word
     # ------------------------------------------------------------------
     def _states_after(self, word):
@@ -166,13 +246,21 @@ class OperationsMixin:
         ----------
         O(|word| * (|Q| + |E|)).
         """
+        self._require_symbol_labels("left_quotient_by_word")
+        return self._with_initial_states(self._states_after(word))
+
+    def _with_initial_states(self, sources):
+        """NFA with the same edges whose initial states are ``sources``.
+
+        An automaton has a single initial state, so a fresh state ``start`` is
+        added with an epsilon edge to every state of ``sources`` (none if empty,
+        which gives the empty language).
+        """
         from ..nfa import ExtendedNFA  # imported here: avoids a circular import
 
-        self._require_symbol_labels("left_quotient_by_word")
-        reached = self._states_after(word)
         start = self._fresh_state("start")
         rows = _rows(self)
-        rows[start] = {"": set(reached)} if reached else {}
+        rows[start] = {"": set(sources)} if sources else {}
         return ExtendedNFA(
             states=frozenset(rows),
             input_symbols=self.input_symbols,
@@ -197,3 +285,45 @@ class OperationsMixin:
         """
         letters = tuple(word)
         return self.reverse().left_quotient_by_word(letters[::-1]).reverse()
+
+    # ------------------------------------------------------------------
+    # Quotients by a language
+    # ------------------------------------------------------------------
+    def language_left_quotient(self, other):
+        """NFA of ``{v : there is u in L(other) with u v in L(self)}`` (left quotient L(other)^-1 L(self)).
+
+        Both automata are made deterministic and complete, then explored
+        together (product, breadth-first). Every pair ``(p, q)`` reached with
+        ``q`` final in ``other`` means that a word of ``other`` leads ``self``
+        to ``p``: the answer starts from all these states ``p`` at once.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * |Sigma|) for DFAs (plus determinisation for NFAs).
+        """
+        mine, theirs = self._comparable(other)
+        symbols = sorted(mine.input_symbols, key=canon_repr)
+        start = (mine.initial_state, theirs.initial_state)
+        seen = {start}
+        pending = deque([start])
+        while pending:
+            first, second = pending.popleft()
+            for symbol in symbols:
+                following = (mine.transitions[first][symbol], theirs.transitions[second][symbol])
+                if following not in seen:
+                    seen.add(following)
+                    pending.append(following)
+        sources = {p for (p, q) in seen if q in theirs.final_states}
+        return mine._with_initial_states(sources)
+
+    def language_right_quotient(self, other):
+        """NFA of ``{u : there is v in L(other) with u v in L(self)}`` (right quotient L(self) L(other)^-1).
+
+        Dual construction: the mirror of the left quotient of the mirrors.
+
+        Complexity
+        ----------
+        Same as ``language_left_quotient``.
+        """
+        self._check_operand(other)
+        return self.reverse().language_left_quotient(other.reverse()).reverse()

@@ -11,6 +11,7 @@ Conventions
 * The epsilon edges of an NFA are ordinary edges for accessibility.
 """
 
+from ..._order import canon_repr
 from collections import deque
 from typing import Dict, FrozenSet, Hashable, Iterable, List, Optional, Tuple
 
@@ -80,7 +81,7 @@ def _build_adjacency(nodes, pairs, reverse: bool = False) -> Adjacency:
         else:
             neighbours[source].add(target)
     return {
-        node: tuple(sorted(found, key=repr)) for node, found in neighbours.items()
+        node: tuple(sorted(found, key=canon_repr)) for node, found in neighbours.items()
     }
 
 
@@ -117,7 +118,7 @@ def _tarjan(adjacency: Adjacency) -> Tuple[FrozenSet[State], ...]:
                     break
             components.append(frozenset(members))
 
-    for vertex in sorted(adjacency, key=repr):
+    for vertex in sorted(adjacency, key=canon_repr):
         if vertex not in index:
             connect(vertex)
     return tuple(components)
@@ -294,7 +295,7 @@ class AnalyseMixin:
         ----------
         O(|Q| + |E| log |E|).
         """
-        finals = sorted(self._final_states(), key=repr)
+        finals = sorted(self._final_states(), key=canon_repr)
         return frozenset(_bfs(self._adjacency(reverse=True), finals))
 
     def is_coaccessible(self, state: State) -> bool:
@@ -339,7 +340,7 @@ class AnalyseMixin:
         keep = frozenset(states)
         unknown = keep - frozenset(self.states)
         if unknown:
-            raise ValueError(f"unknown states: {sorted(unknown, key=repr)!r}")
+            raise ValueError(f"unknown states: {sorted(unknown, key=canon_repr)!r}")
         if self.initial_state not in keep:
             raise ValueError("the initial state must belong to the sub-automaton")
         return self._build_induced(keep)
@@ -363,10 +364,10 @@ class AnalyseMixin:
         """
         return self.induced_subautomaton(self.useful_states() | self._initial_states())
 
-
     # ------------------------------------------------------------------
     # 10. Strongly connected components
     # ------------------------------------------------------------------
+
     def strongly_connected_components(self) -> FrozenSet[FrozenSet[State]]:
         """Strongly connected components (Tarjan), including singletons.
 
@@ -398,7 +399,7 @@ class AnalyseMixin:
         ----------
         O(|Q| + |E| log |E|).
         """
-        return _has_cycle(self._adjacency(), sorted(self.states, key=repr))
+        return _has_cycle(self._adjacency(), sorted(self.states, key=canon_repr))
 
     def has_cycle_from(self, state: State) -> bool:
         """True if a cycle exists in the part of the graph reachable from ``state``."""
@@ -568,7 +569,7 @@ class AnalyseMixin:
         adjacency = self._epsilon_adjacency()
 
         def closure(states: Iterable[State]) -> FrozenSet[State]:
-            return frozenset(_bfs(adjacency, sorted(states, key=repr)))
+            return frozenset(_bfs(adjacency, sorted(states, key=canon_repr)))
 
         return closure
 
@@ -616,7 +617,7 @@ class AnalyseMixin:
         for source, target, label in self._edges():
             outgoing[source].append((target, label))
         for edges in outgoing.values():
-            edges.sort(key=lambda edge: (repr(edge[1]), repr(edge[0])))
+            edges.sort(key=lambda edge: (canon_repr(edge[1]), canon_repr(edge[0])))
         start = self.initial_state
         best = {start: 0}
         parent = {}
@@ -635,7 +636,7 @@ class AnalyseMixin:
         reachable_finals = [s for s in self._final_states() if s in best]
         if not reachable_finals:
             return None
-        node = min(reachable_finals, key=lambda s: (best[s], repr(s)))
+        node = min(reachable_finals, key=lambda s: (best[s], canon_repr(s)))
         letters = []
         while node != start:
             node, label = parent[node]

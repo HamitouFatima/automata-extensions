@@ -1,5 +1,7 @@
 """Conversion mixin: transformations that build a new automaton or a regex."""
 
+from ..._order import canon_repr
+
 EPSILON = "ε"          # empty word in the regexes we produce
 EMPTY = "∅"            # empty language
 SPECIAL = set("|*+?()") | {EPSILON, EMPTY}
@@ -97,7 +99,6 @@ def _eliminate(labels, state):
             via = _concat(_concat(text_in, middle), text_out)
             result[(source, target)] = _union(result.get((source, target)), via)
     return result
-
 
 
 class ConversionMixin:
@@ -249,7 +250,7 @@ class ConversionMixin:
         start = self._fresh_state("start")
         end = self._fresh_state("end")
         labels = {}
-        for source, target, symbol in sorted(self._edges(), key=repr):
+        for source, target, symbol in sorted(self._edges(), key=canon_repr):
             text = EPSILON if self._is_epsilon(symbol) else symbol
             labels[(source, target)] = _union(labels.get((source, target)), text)
         labels[(start, self.initial_state)] = EPSILON
@@ -260,7 +261,7 @@ class ConversionMixin:
     def _elimination_order(self, order):
         """The order in which states are removed (default: sorted by repr)."""
         if order is None:
-            return sorted(self.states, key=repr)
+            return sorted(self.states, key=canon_repr)
         order = list(order)
         if len(order) != len(set(order)) or set(order) != set(self.states):
             raise ValueError("order must list every state exactly once")
@@ -272,7 +273,7 @@ class ConversionMixin:
         steps = []
         for state in self._elimination_order(order):
             labels = _eliminate(labels, state)
-            steps.append((state, tuple(sorted(labels.items(), key=repr))))
+            steps.append((state, tuple(sorted(labels.items(), key=canon_repr))))
         return start, end, tuple(steps), labels
 
     def state_elimination_steps(self, order=None):
@@ -387,3 +388,72 @@ class ConversionMixin:
         states, coefficients, constants = self._equation_data(order)
         solution = solve_system(coefficients, constants)
         return str(solution[states.index(self.initial_state)])
+
+    # ------------------------------------------------------------------
+    # Conversions between representations (to_dfa, to_nfa, to_gnfa, to_regex, to_grammar)
+    # ------------------------------------------------------------------
+    def to_dfa(self):
+        """Equivalent complete DFA (an ``ExtendedDFA``): subset construction, or ``self`` for a DFA.
+
+        Complexity
+        ----------
+        O(2^|Q| * |Sigma| * |Q|) in the worst case; O(1) for a DFA.
+        """
+        return self.determinize()
+
+    def to_nfa(self):
+        """Equivalent NFA (an ``ExtendedNFA``); specialised in each concrete class."""
+        raise NotImplementedError(f"{type(self).__name__} does not implement to_nfa yet")
+
+    def to_gnfa(self):
+        """Equivalent GNFA (an ``ExtendedGNFA``): ``GNFA.from_nfa`` of the NFA of the automaton.
+
+        Complexity
+        ----------
+        O(|Q| + |E|) plus the cost of ``to_nfa``.
+        """
+        from ..gnfa import ExtendedGNFA  # imported here: avoids a circular import
+
+        return ExtendedGNFA.from_nfa(self.to_nfa())
+
+    def to_regex(self, method: str = "elimination"):
+        """Regular expression of the language, as a ``Regex`` object (see ``automata_extensions.regex``).
+
+        Parameters
+        ----------
+        method : {"elimination", "equations", "gnfa"}
+            * ``"elimination"``: state elimination (``to_regex_by_elimination``);
+            * ``"equations"``: system of equations and Arden's lemma
+              (``to_regex_by_equations``);
+            * ``"gnfa"``: thin wrapper around automata-lib
+              (``GNFA.from_nfa(nfa).to_regex()``), whose string is parsed back.
+
+        The three methods give equivalent expressions (not always the same text).
+
+        Raises
+        ------
+        ValueError
+            If ``method`` is unknown, or the alphabet cannot be written in a regex.
+
+        Complexity
+        ----------
+        O(|Q|^3) operations on expressions.
+        """
+        from ...regex import EMPTY as NOTHING, EPSILON as EMPTY_WORD, parse
+
+        if method == "elimination":
+            return parse(self.to_regex_by_elimination())
+        if method == "equations":
+            return parse(self.to_regex_by_equations())
+        if method == "gnfa":
+            self._require_symbol_labels("to_regex")
+            self._check_regex_alphabet()
+            text = self.to_gnfa()._library_regex()
+            if text is None:                      # automata-lib: None = empty language
+                return NOTHING
+            return parse(text) if text else EMPTY_WORD   # "" = empty word
+        raise ValueError(f"unknown method {method!r}: use 'elimination', 'equations' or 'gnfa'")
+
+    def to_grammar(self):
+        """Right-linear regular grammar of the language (alias of ``to_right_grammar``)."""
+        return self.to_right_grammar()

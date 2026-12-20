@@ -1,0 +1,53 @@
+\documentclass[tikz, border=5pt]{standalone}
+\usetikzlibrary{automata, arrows.meta}
+\begin{document}
+\begin{tikzpicture}[->, >=Stealth, auto, semithick, node distance=3cm]
+  \node[state, initial] (s0) at (0, -0) {(ab,c)};
+  \node[state] (s1) at (3, 3.6) {(ab,$\varepsilon$)};
+  \node[state] (s2) at (3, 1.2) {(ab,$\emptyset$)};
+  \node[state] (s3) at (3, -1.2) {(b,c)};
+  \node[state] (s9) at (3, -3.6) {($\emptyset$,c)};
+  \node[state] (s4) at (6, 4.8) {(b,$\varepsilon$)};
+  \node[state] (s5) at (6, 2.4) {(b,$\emptyset$)};
+  \node[state] (s6) at (6, -0) {($\varepsilon$,c)};
+  \node[state] (s10) at (6, -2.4) {($\emptyset$,$\varepsilon$)};
+  \node[state] (s11) at (6, -4.8) {($\emptyset$,$\emptyset$)};
+  \node[state, accepting] (s7) at (9, 1.2) {($\varepsilon$,$\varepsilon$)};
+  \node[state] (s8) at (9, -1.2) {($\varepsilon$,$\emptyset$)};
+  \path
+    (s0) edge  node {c} (s1)
+    (s0) edge  node {a, b} (s2)
+    (s0) edge  node {a} (s3)
+    (s0) edge  node {b, c} (s9)
+    (s1) edge  node {a, b, c} (s2)
+    (s1) edge  node {a} (s4)
+    (s1) edge  node {b, c} (s10)
+    (s2) edge [loop above] node {a, b, c} (s2)
+    (s2) edge  node {a} (s5)
+    (s2) edge  node {b, c} (s11)
+    (s3) edge  node {c} (s4)
+    (s3) edge  node {a, b} (s5)
+    (s3) edge  node {b} (s6)
+    (s3) edge  node {a, c} (s9)
+    (s4) edge  node {a, b, c} (s5)
+    (s4) edge  node {b} (s7)
+    (s4) edge  node {a, c} (s10)
+    (s5) edge [loop above] node {a, b, c} (s5)
+    (s5) edge  node {b} (s8)
+    (s5) edge  node {a, c} (s11)
+    (s6) edge  node {c} (s7)
+    (s6) edge  node {a, b} (s8)
+    (s6) edge  node {a, b, c} (s9)
+    (s7) edge  node {a, b, c} (s8)
+    (s7) edge  node {a, b, c} (s10)
+    (s8) edge [loop above] node {a, b, c} (s8)
+    (s8) edge  node {a, b, c} (s11)
+    (s9) edge [loop above] node {a, b, c} (s9)
+    (s9) edge  node {c} (s10)
+    (s9) edge  node {a, b} (s11)
+    (s10) edge [loop above] node {a, b, c} (s10)
+    (s10) edge  node {a, b, c} (s11)
+    (s11) edge [loop above] node {a, b, c} (s11)
+  ;
+\end{tikzpicture}
+\end{document}
