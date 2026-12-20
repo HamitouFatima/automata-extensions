@@ -1,3 +1,9 @@
+## 🎥 Vidéo de présentation
+
+Une démonstration vidéo du projet présente les fonctionnalités développées, leur utilisation ainsi que plusieurs exemples d'exécution.
+
+▶️ **Voir la vidéo de présentation :** [HAMITOU_Fatima_Zahra – Présentation du projet]
+(https://youtu.be/w7Be8wBKAjA)
 # automata-extensions
 
 Extension **pédagogique** de la bibliothèque [`automata-lib`](https://pypi.org/project/automata-lib/) (version utilisée : **9.2.0**), sans jamais modifier directement cette dernière.
